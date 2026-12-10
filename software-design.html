@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Software design and engineering | Tyler Hosley</title><meta name="description" content="Computer science portfolio featuring the HouseFactor Android application."><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><div class="wrap"><a class="brand" href="index.html">Tyler Hosley · ePortfolio</a><nav aria-label="Main navigation"><a href="index.html#about">Self-assessment</a><a href="index.html#project">HouseFactor</a><a href="index.html#enhancements">Enhancements</a><a href="index.html#review">Code review</a><a href="index.html#outcomes">Outcomes</a></nav></div></header><div class="hero"><div class="wrap"><div class="eyebrow">01 · Software design and engineering</div><h1>From Event Tracker to HouseFactor</h1><p>Property model, repository, validation and account-specific property workflows.</p></div></div><main class="wrap"><section><div class="feature prose"><h2>Enhancement narrative</h2><p>For Milestone Two, I decided to keep working with the Event Tracker app I made in CS 360: Mobile Architecture and Programming in August 2026. The original app allowed users to sign in and keep track of events, including the date, location, and any notes they wanted to save. It also used SQLite so the information would still be there after the app was closed. I used that project as the starting point for HouseFactor, an app for organizing homes someone is interested in buying and keeping track of showings.</p><p>I picked this artifact because it was something I had already built, but I could also see ways to make it more useful. While looking at houses myself, I noticed how quickly the details can start to run together. I would remember liking a house but then have to go back and check the price, address, or what I had noticed during the showing. I thought it would be useful to have all that information in one place. Turning Event Tracker into HouseFactor gave me a reason to improve the code instead of just adding features for the sake of an assignment.</p><p>The main changes were to the way the app handles and saves information. In the enhanced version, a user can enter a property&#x27;s address, asking price, notes, and an optional showing date and time. They can also go back and edit or delete a property. I added a property class to hold the information, a separate class to check entries, and a repository class to handle the SQLite database. The screens are responsible for showing the information and responding to the user&#x27;s choices. I think this is an improvement over having too much of that work mixed together, since it should be easier to find a problem or change one part of the app later.</p><p>I also tried to think through what would happen when someone entered the wrong information. For example, the app checks for a missing address, a price that is not valid, and an incomplete showing date or time. Instead of trying to save the entry anyway, it gives the user a message so they can correct it. Property records are also tied to the account that saved them, rather than being displayed for every account. There is still more security work to do, especially with the original sign-in code, but these changes were a good place to start.</p><p>The course outcome I focused on most was Outcome 4, which involves using software development tools and practices to build a solution that serves a purpose. I feel that this enhancement moves me toward that outcome because I worked on the organization of the code as well as the actual features. It also connects to Outcome 2 through the way the screens and messages communicate with the user, and to Outcome 5 through validation and keeping each account&#x27;s property records separate. I would not say this one milestone proves I have met all of those outcomes completely. It does give me specific work I can show and explain in my ePortfolio.</p><p>My plan for the other two enhancement categories is still the same. I want to add a way to compare and rank properties for the algorithms and data structures portion, where different factors can be weighted based on what matters to the buyer. For the database portion, I want to spend more time on how the data is stored and related. I did not try to put all those features into this milestone because I wanted this part to stay focused on software design and making the basic property workflow more organized.</p><p>The part that made me think the most was deciding how much of my old project to keep. At first, changing an event tracker into a home tracker sounded like it would mainly involve changing the fields on a screen. Once I looked at what the app needed to save and how the different screens would use that information, I realized the structure mattered more than I expected. Separating the validation and database work from the screens took some thought, but it makes the new code easier to understand. I also kept the original project in the submission so the changes can be compared instead of hiding where I started.</p><p>One thing I learned from this process is that getting a piece of code to work is not quite the same as knowing it is ready to use. I checked the validation rules with several basic examples, including missing fields, invalid prices, and incorrect dates. I also ran HouseFactor in Android Studio on a Pixel 8 emulator. After fixing a string formatting error that stopped the initial build, I was able to create an account, add a sample property, and see the saved address, price, and showing information in the property list. I still want to test editing, deleting, and whether records remain after closing the app. This experience gave me more practice working with an existing project, troubleshooting problems, and keeping track of what I have actually tested. Those are skills I know I will need in a software engineering job.</p><a class="button" href="narratives/software-design.docx">Download Word narrative</a></div></section><section><h2>Source code and technical evidence</h2><p class="note">This source snapshot represents the software design enhancement.</p><a class="button" href="artifacts/original-event-tracker.zip">Original source</a><a class="button" href="artifacts/housefactor-software-design.zip">Enhanced source</a><details><summary>View Property.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+/** A saved home and an optional showing; the model has no Android UI dependencies. */
+public final class Property {
+    public final long id;
+    public final long ownerId;
+    public final String address;
+    public final int price;
+    public final String showingDate;
+    public final String showingTime;
+    public final String notes;
+
+    public Property(long id, long ownerId, String address, int price,
+                    String showingDate, String showingTime, String notes) {
+        this.id = id;
+        this.ownerId = ownerId;
+        this.address = address;
+        this.price = price;
+        this.showingDate = showingDate;
+        this.showingTime = showingTime;
+        this.notes = notes;
+    }
+}
+</code></pre></details><details><summary>View PropertyValidator.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+
+/** Form rules are here rather than scattered across Activity click handlers. */
+public final class PropertyValidator {
+    private PropertyValidator() { }
+
+    /** Returns an actionable error message, or null if the form is valid. */
+    public static String validate(String address, String price, String date, String time) {
+        if (address == null || address.trim().isEmpty()) return &quot;Enter a property address.&quot;;
+        if (address.trim().length() &gt; 200) return &quot;Keep the address under 200 characters.&quot;;
+        if (price == null || price.trim().isEmpty()) return &quot;Enter an asking price.&quot;;
+        try {
+            long amount = Long.parseLong(price.trim());
+            if (amount &lt;= 0 || amount &gt; Integer.MAX_VALUE) return &quot;Enter a positive price below $2.1 billion.&quot;;
+        } catch (NumberFormatException ex) { return &quot;Price must be a whole number (no commas or dollar sign).&quot;; }
+        boolean datePresent = date != null &amp;&amp; !date.trim().isEmpty();
+        boolean timePresent = time != null &amp;&amp; !time.trim().isEmpty();
+        if (datePresent != timePresent) return &quot;Enter both a showing date and time, or leave both blank.&quot;;
+        if (datePresent) {
+            try {
+                LocalDate.parse(date.trim()); // YYYY-MM-DD; rejects impossible dates
+                LocalTime.parse(time.trim()); // HH:MM in 24-hour time
+            } catch (DateTimeParseException ex) { return &quot;Use YYYY-MM-DD for the date and HH:MM (24-hour) for time.&quot;; }
+        }
+        return null;
+    }
+}
+</code></pre></details><details><summary>View PropertyRepository.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Owns HouseFactor persistence; UI classes do not write SQL. */
+public final class PropertyRepository extends SQLiteOpenHelper {
+    private static final String DB_NAME = &quot;housefactor.db&quot;;
+    private static final int DB_VERSION = 1;
+
+    public PropertyRepository(Context context) { super(context, DB_NAME, null, DB_VERSION); }
+
+    @Override public void onCreate(SQLiteDatabase db) {
+        db.execSQL(&quot;CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                &quot;owner_id INTEGER NOT NULL, address TEXT NOT NULL, price INTEGER NOT NULL CHECK(price &gt; 0), &quot; +
+                &quot;showing_date TEXT NOT NULL DEFAULT &#x27;&#x27;, showing_time TEXT NOT NULL DEFAULT &#x27;&#x27;, &quot; +
+                &quot;notes TEXT NOT NULL DEFAULT &#x27;&#x27;)&quot;);
+        db.execSQL(&quot;CREATE INDEX idx_properties_owner ON properties(owner_id)&quot;);
+    }
+
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // This milestone starts a separate database rather than deleting CS 360 event data.
+        // Any future schema version must use additive ALTER TABLE/migration steps here.
+        throw new IllegalStateException(&quot;Database migration required for new version&quot;);
+    }
+
+    public long save(Property p) {
+        ContentValues values = new ContentValues();
+        values.put(&quot;owner_id&quot;, p.ownerId);
+        values.put(&quot;address&quot;, p.address);
+        values.put(&quot;price&quot;, p.price);
+        values.put(&quot;showing_date&quot;, p.showingDate);
+        values.put(&quot;showing_time&quot;, p.showingTime);
+        values.put(&quot;notes&quot;, p.notes);
+        SQLiteDatabase db = getWritableDatabase();
+        if (p.id == -1) return db.insertOrThrow(&quot;properties&quot;, null, values);
+        int changed = db.update(&quot;properties&quot;, values, &quot;id=? AND owner_id=?&quot;,
+                new String[]{Long.toString(p.id), Long.toString(p.ownerId)});
+        return changed == 1 ? p.id : -1;
+    }
+
+    public Property find(long id, long ownerId) {
+        try (Cursor c = getReadableDatabase().query(&quot;properties&quot;, null,
+                &quot;id=? AND owner_id=?&quot;, new String[]{Long.toString(id), Long.toString(ownerId)},
+                null, null, null)) {
+            return c.moveToFirst() ? read(c) : null;
+        }
+    }
+
+    public List&lt;Property&gt; list(long ownerId) {
+        List&lt;Property&gt; result = new ArrayList&lt;&gt;();
+        try (Cursor c = getReadableDatabase().query(&quot;properties&quot;, null, &quot;owner_id=?&quot;,
+                new String[]{Long.toString(ownerId)}, null, null, &quot;id DESC&quot;)) {
+            while (c.moveToNext()) result.add(read(c));
+        }
+        return result;
+    }
+
+    public boolean delete(long id, long ownerId) {
+        return getWritableDatabase().delete(&quot;properties&quot;, &quot;id=? AND owner_id=?&quot;,
+                new String[]{Long.toString(id), Long.toString(ownerId)}) == 1;
+    }
+
+    private static Property read(Cursor c) {
+        return new Property(c.getLong(c.getColumnIndexOrThrow(&quot;id&quot;)),
+                c.getLong(c.getColumnIndexOrThrow(&quot;owner_id&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;address&quot;)),
+                c.getInt(c.getColumnIndexOrThrow(&quot;price&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;showing_date&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;showing_time&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;notes&quot;)));
+    }
+}
+</code></pre></details></section><section><a class="button" href="index.html#enhancements">Back to enhancements</a></section></main><footer class="foot"><div class="wrap">Tyler Hosley · Southern New Hampshire University · Computer Science Capstone · 2026</div></footer></body></html>

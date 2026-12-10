@@ -1,98 +1,286 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Computer Science ePortfolio featuring HouseFactor, a real estate decision-support capstone project.">
-  <title>Computer Science ePortfolio | HouseFactor</title>
-  <style>
-    :root { --ink:#1d2b36; --muted:#52616d; --green:#2c6e64; --cream:#f6f5f0; --line:#dfe5e3; --white:#fff; }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.6; }
-    a { color: var(--green); }
-    a:focus-visible { outline: 3px solid #ca9f68; outline-offset: 4px; }
-    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
-    .topbar { background: var(--white); border-bottom: 1px solid var(--line); }
-    .topbar .wrap { min-height: 74px; display: flex; justify-content: space-between; align-items: center; gap: 22px; flex-wrap: wrap; padding: 12px 0; }
-    .brand { font-size: 1.06rem; font-weight: 750; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
-    nav { display: flex; flex-wrap: wrap; gap: 19px; }
-    nav a { color: var(--muted); font-size: .93rem; font-weight: 600; text-decoration: none; }
-    nav a:hover { color: var(--green); text-decoration: underline; }
-    .hero { padding: 90px 0 84px; background: linear-gradient(145deg, #233b3a, #2e625a); color: var(--white); }
-    .eyebrow { text-transform: uppercase; letter-spacing: .13em; font-weight: 750; font-size: .75rem; opacity: .9; }
-    .hero h1 { font-size: clamp(2.3rem, 5vw, 4.3rem); line-height: 1.09; letter-spacing: -.045em; max-width: 830px; margin: 18px 0; }
-    .hero p { max-width: 670px; font-size: 1.1rem; color: #e3eeeb; }
-    .tag { display: inline-block; margin-top: 18px; padding: 7px 13px; border-radius: 100px; border: 1px solid #97bcb3; font-size: .83rem; color: #e3eeeb; }
-    main section { padding: 61px 0 15px; }
-    h2 { font-size: clamp(1.6rem, 2.9vw, 2rem); letter-spacing: -.025em; margin: 0 0 12px; }
-    .intro { color: var(--muted); max-width: 740px; margin: 0 0 25px; }
-    .feature { background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 30px; box-shadow: 0 9px 27px #1c303014; }
-    .feature h3 { margin: 7px 0 10px; font-size: 1.75rem; letter-spacing: -.025em; }
-    .kicker { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; color: var(--green); }
-    .feature p { max-width: 790px; color: var(--muted); }
-    .chips { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 18px; }
-    .chips span { background: #edf4f1; border-radius: 30px; padding: 6px 11px; font-size: .8rem; font-weight: 650; color: #265b52; }
-    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .card { background: var(--white); padding: 24px; border-radius: 15px; border: 1px solid var(--line); }
-    .number { color: var(--green); font-size: .82rem; font-weight: 800; letter-spacing: .08em; }
-    .card h3 { margin: 9px 0; font-size: 1.16rem; }
-    .card p { color: var(--muted); margin: 0; font-size: .94rem; }
-    .note { font-size: .94rem; color: var(--muted); }
-    .foot { margin-top: 60px; border-top: 1px solid var(--line); padding: 28px 0 38px; color: var(--muted); font-size: .9rem; }
-    @media (max-width: 700px) { .hero { padding: 66px 0; } .cards { grid-template-columns: 1fr; } .feature { padding: 23px; } main section { padding-top: 48px; } }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="wrap">
-      <a class="brand" href="#top">Computer Science ePortfolio</a>
-      <nav aria-label="Main navigation">
-        <a href="#about">About</a>
-        <a href="#project">HouseFactor</a>
-        <a href="#enhancements">Enhancements</a>
-        <a href="#portfolio">Portfolio Progress</a>
-      </nav>
-    </div>
-  </header>
-  <div id="top" class="hero">
-    <div class="wrap">
-      <div class="eyebrow">SNHU · CS-499 Capstone</div>
-      <h1>Building practical software that helps people make better decisions.</h1>
-      <p>This ePortfolio documents my work in software design and engineering, algorithms and data structures, and databases, including the development of my capstone project, HouseFactor.</p>
-      <span class="tag">Capstone project in progress</span>
-    </div>
-  </div>
-  <main class="wrap">
-    <section id="about">
-      <h2>About this portfolio</h2>
-      <p class="intro">I began studying computer science at Southern New Hampshire University in September 2025. I am interested in software engineering and building applications that solve real problems. This portfolio will show how I improve an existing course project, explain my technical choices, and reflect on what I learn along the way.</p>
-    </section>
-    <section id="project">
-      <h2>Featured capstone project</h2>
-      <div class="feature">
-        <div class="kicker">Proposed application · HouseFactor</div>
-        <h3>Compare homes with more confidence.</h3>
-        <p>HouseFactor is a planned real estate comparison and decision-support application. Building on my previous mobile event-tracking coursework, the goal is to help users organize properties, manage showings, save observations, and compare homes using their own priorities.</p>
-        <p>Rather than relying on a single overall rating, users will be able to adjust the importance of factors such as price, condition, and location. The application will then produce a clear, explainable ranking.</p>
-        <div class="chips"><span>Mobile application</span><span>Property ranking</span><span>SQLite</span><span>Secure data handling</span></div>
-      </div>
-    </section>
-    <section id="enhancements">
-      <h2>Three planned enhancements</h2>
-      <p class="intro">The same original course artifact will be enhanced in three areas to demonstrate growth across the core computer science categories.</p>
-      <div class="cards">
-        <article class="card"><div class="number">01 · SOFTWARE DESIGN</div><h3>A more useful app</h3><p>Extend the event tracker to handle properties and tours, with clearer navigation, modular code, validation, and testing.</p></article>
-        <article class="card"><div class="number">02 · ALGORITHMS</div><h3>Personalized rankings</h3><p>Use weighted scores and an efficient top-results selection approach, then evaluate correctness and performance.</p></article>
-        <article class="card"><div class="number">03 · DATABASES</div><h3>Organized, reliable data</h3><p>Expand SQLite storage for properties, showings, notes, and preferences, with safer queries, constraints, and indexes.</p></article>
-      </div>
-    </section>
-    <section id="portfolio">
-      <h2>Portfolio progress</h2>
-      <p class="intro">This site will be updated as the capstone progresses. The original artifact, code review, enhanced source code, enhancement narratives, and professional self-assessment will be added as they are completed.</p>
-      <p class="note"><strong>Current stage:</strong> Initial enhancement planning (Module One).</p>
-    </section>
-  </main>
-  <footer class="foot"><div class="wrap">Computer Science ePortfolio · Southern New Hampshire University · CS-499</div></footer>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Computer Science ePortfolio | Tyler Hosley</title><meta name="description" content="Computer science portfolio featuring the HouseFactor Android application."><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><div class="wrap"><a class="brand" href="index.html">Tyler Hosley · ePortfolio</a><nav aria-label="Main navigation"><a href="index.html#about">Self-assessment</a><a href="index.html#project">HouseFactor</a><a href="index.html#enhancements">Enhancements</a><a href="index.html#review">Code review</a><a href="index.html#outcomes">Outcomes</a></nav></div></header><div class="hero"><div class="wrap"><div class="eyebrow">SNHU · Software Engineering</div><h1>Building practical software that helps people make better decisions.</h1><p>Tyler Hosley | Computer Science ePortfolio</p><p>My capstone project, HouseFactor, demonstrates growth across software design, algorithms and data structures, and databases.</p></div></div><main class="wrap"><section id="about"><h2>Professional self-assessment</h2><div class="feature prose"><p>I began studying computer science at Southern New Hampshire University in September 2025 with a concentration in software engineering. Throughout the program, I have become more comfortable taking an idea, breaking it into smaller problems, and working through those problems until I have a solution that can actually be used. My goal is to work in software engineering, with an interest in applications that help people organize information and make decisions. My experience working in public safety has also shaped how I approach technology. I value clear communication, reliable systems, and the ability to make decisions with accurate information.</p><p>One of the most important things I learned is that software development is not just about writing code. In Software Development Lifecycle, I studied how different team roles and development practices help people work toward a shared goal. That experience helped me understand why requirements need to be clear and why feedback from users and other stakeholders matters. In Full Stack Development, I worked on Travlr Getaways, where I had to connect application components and think about how information moves between a database, an API, and a user-facing interface. These projects reinforced the importance of documenting decisions and explaining technical work in a way that others can understand. My work also involves communicating with people of varying technical backgrounds.</p><p>My coursework in data structures and algorithms helped me understand that there is usually more than one way to solve a problem. The best approach depends on the amount of data, the requirements, and the trade-offs involved. In my mobile development work, I learned to separate the responsibilities of different parts of an application instead of putting everything into one class. My database coursework, including work with MongoDB, helped me understand how data can be organized and retrieved to support application features. These experiences helped me build more maintainable software.</p><p>Secure Coding also changed the way I look at software. Working with input validation, encryption, and static analysis helped me recognize that an application can appear to work while still containing vulnerabilities. I now pay more attention to how information is stored, what inputs are accepted, and whether users can access information that does not belong to them. I also learned the importance of testing beyond the expected successful case. I want to continue developing these skills because reliability and privacy are important parts of building software that people can trust.</p><p>HouseFactor brings these areas together in one project. I started with my Event Tracker application from Mobile Architecture and Programming and turned it into a tool for keeping track of homes during the buying process. The first enhancement focused on software design, separating the property model, validation, storage, and screen responsibilities. The second introduced weighted rankings and compared a full sort with a priority queue. The third moved property ratings and ranking preferences into SQLite, added database constraints and improved account security. Together, the enhancements show how an existing application can be improved in stages rather than rewritten without a plan.</p><p>The capstone also helped me recognize where I still have room to grow. I was able to test important application workflows and the ranking logic, but I would like to expand automated database testing, evaluate performance with larger datasets, and continue improving the user experience. The code review, source code, and narratives that follow show my progress and the skills I hope to build on as a software engineer.</p><a class="button" href="narratives/professional-self-assessment.docx">Download self-assessment</a></div></section><section id="project"><h2>Featured capstone project</h2><div class="feature"><div class="kicker">Android application · HouseFactor</div><h3>Compare homes with more confidence.</h3><p>HouseFactor grew from my original Event Tracker application in Mobile Architecture and Programming. It lets users save properties, showing information and notes, rate homes, and rank them using weighted preferences. The final version uses SQLite to persist ratings and preferences and includes improved account security.</p><div class="chips"><span>Java</span><span>Android Studio</span><span>SQLite</span><span>Weighted ranking</span><span>PBKDF2</span></div><a class="button" href="artifacts/original-event-tracker.zip">Original Event Tracker</a><a class="button" href="artifacts/housefactor-final.zip">Final HouseFactor source</a><details><summary>View original database code</summary><details><summary>View DatabaseHelper.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+
+    private static final String DATABASE_NAME = &quot;event_tracker.db&quot;;
+    private static final int DATABASE_VERSION = 1;
+
+    // Users table
+    public static final String TABLE_USERS = &quot;users&quot;;
+    public static final String USER_ID = &quot;id&quot;;
+    public static final String USER_USERNAME = &quot;username&quot;;
+    public static final String USER_PASSWORD = &quot;password&quot;;
+
+    // Events table
+    public static final String TABLE_EVENTS = &quot;events&quot;;
+    public static final String EVENT_ID = &quot;id&quot;;
+    public static final String EVENT_NAME = &quot;name&quot;;
+    public static final String EVENT_DATE = &quot;date&quot;;
+    public static final String EVENT_TIME = &quot;time&quot;;
+    public static final String EVENT_LOCATION = &quot;location&quot;;
+    public static final String EVENT_NOTES = &quot;notes&quot;;
+    public static final String EVENT_SMS_ENABLED = &quot;sms_enabled&quot;;
+    public static final String EVENT_PHONE_NUMBER = &quot;phone_number&quot;;
+
+    public DatabaseHelper(Context context) {
+        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+
+        // Table used to store usernames and passwords.
+        String createUsersTable =
+                &quot;CREATE TABLE &quot; + TABLE_USERS + &quot; (&quot; +
+                        USER_ID + &quot; INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                        USER_USERNAME + &quot; TEXT UNIQUE NOT NULL, &quot; +
+                        USER_PASSWORD + &quot; TEXT NOT NULL&quot; +
+                        &quot;)&quot;;
+
+        // Table used to store event information.
+        String createEventsTable =
+                &quot;CREATE TABLE &quot; + TABLE_EVENTS + &quot; (&quot; +
+                        EVENT_ID + &quot; INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                        EVENT_NAME + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_DATE + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_TIME + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_LOCATION + &quot; TEXT, &quot; +
+                        EVENT_NOTES + &quot; TEXT, &quot; +
+                        EVENT_SMS_ENABLED + &quot; INTEGER DEFAULT 0, &quot; +
+                        EVENT_PHONE_NUMBER + &quot; TEXT&quot; +
+                        &quot;)&quot;;
+
+        db.execSQL(createUsersTable);
+        db.execSQL(createEventsTable);
+    }
+
+    @Override
+    public void onUpgrade(
+            SQLiteDatabase db,
+            int oldVersion,
+            int newVersion
+    ) {
+
+        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_USERS);
+        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_EVENTS);
+
+        onCreate(db);
+    }
+
+    // --------------------------------------------------
+    // USER FUNCTIONS
+    // --------------------------------------------------
+
+    /**
+     * Creates a new user account.
+     */
+    public boolean addUser(String username, String password) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put(USER_USERNAME, username);
+        values.put(USER_PASSWORD, password);
+
+        long result = db.insert(
+                TABLE_USERS,
+                null,
+                values
+        );
+
+        return result != -1;
+    }
+
+    /**
+     * Checks whether the supplied username and password
+     * match an account stored in the database.
+     */
+    public boolean checkUser(String username, String password) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{USER_ID},
+                USER_USERNAME + &quot;=? AND &quot; + USER_PASSWORD + &quot;=?&quot;,
+                new String[]{username, password},
+                null,
+                null,
+                null
+        );
+
+        boolean userExists = cursor.getCount() &gt; 0;
+
+        cursor.close();
+
+        return userExists;
+    }
+
+    /**
+     * Checks whether a username has already been registered.
+     */
+    public boolean usernameExists(String username) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{USER_ID},
+                USER_USERNAME + &quot;=?&quot;,
+                new String[]{username},
+                null,
+                null,
+                null
+        );
+
+        boolean exists = cursor.getCount() &gt; 0;
+
+        cursor.close();
+
+        return exists;
+    }
+
+    // --------------------------------------------------
+    // EVENT FUNCTIONS
+    // --------------------------------------------------
+
+    /**
+     * Adds a new event to the SQLite database.
+     */
+    public boolean addEvent(
+            String name,
+            String date,
+            String time,
+            String location,
+            String notes,
+            boolean smsEnabled,
+            String phoneNumber
+    ) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put(EVENT_NAME, name);
+        values.put(EVENT_DATE, date);
+        values.put(EVENT_TIME, time);
+        values.put(EVENT_LOCATION, location);
+        values.put(EVENT_NOTES, notes);
+
+        if (smsEnabled) {
+            values.put(EVENT_SMS_ENABLED, 1);
+        } else {
+            values.put(EVENT_SMS_ENABLED, 0);
+        }
+
+        values.put(EVENT_PHONE_NUMBER, phoneNumber);
+
+        long result = db.insert(
+                TABLE_EVENTS,
+                null,
+                values
+        );
+
+        return result != -1;
+    }
+
+    /**
+     * Returns every event currently stored in the database.
+     */
+    public Cursor getAllEvents() {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.query(
+                TABLE_EVENTS,
+                null,
+                null,
+                null,
+                null,
+                null,
+                EVENT_DATE + &quot; ASC&quot;
+        );
+    }
+
+    /**
+     * Returns a single event using its database ID.
+     */
+    public Cursor getEventById(long eventId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.query(
+                TABLE_EVENTS,
+                null,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)},
+                null,
+                null,
+                null
+        );
+    }
+
+    /**
+     * Updates an existing event.
+     */
+    public boolean updateEvent(
+            long eventId,
+            String name,
+            String date,
+            String time,
+            String location,
+            String notes,
+            boolean smsEnabled,
+            String phoneNumber
+    ) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put(EVENT_NAME, name);
+        values.put(EVENT_DATE, date);
+        values.put(EVENT_TIME, time);
+        values.put(EVENT_LOCATION, location);
+        values.put(EVENT_NOTES, notes);
+
+        if (smsEnabled) {
+            values.put(EVENT_SMS_ENABLED, 1);
+        } else {
+            values.put(EVENT_SMS_ENABLED, 0);
+        }
+
+        values.put(EVENT_PHONE_NUMBER, phoneNumber);
+
+        int rowsUpdated = db.update(
+                TABLE_EVENTS,
+                values,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)}
+        );
+
+        return rowsUpdated &gt; 0;
+    }
+
+    /**
+     * Deletes an event from the database.
+     */
+    public boolean deleteEvent(long eventId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        int rowsDeleted = db.delete(
+                TABLE_EVENTS,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)}
+        );
+
+        return rowsDeleted &gt; 0;
+    }
+}</code></pre></details></details></div></section><section id="review"><h2>Informal code review</h2><p class="intro">A walkthrough of the original project, areas for improvement and planned enhancements.</p><div class="feature"><iframe src="https://www.youtube-nocookie.com/embed/DFq_7Hu56hs" title="HouseFactor informal code review" loading="lazy" allowfullscreen></iframe><a class="button" href="https://youtu.be/DFq_7Hu56hs">Watch on YouTube</a></div></section><section id="enhancements"><h2>Three enhancements</h2><p class="intro">Each enhancement builds on the same original artifact. Read the reflections and inspect the source code.</p><div class="cards"><article class="card"><div class="number">01 · Software design and engineering</div><h3>From Event Tracker to HouseFactor</h3><p>Property model, repository, validation and account-specific property workflows.</p><a class="button" href="software-design.html">Read enhancement</a></article><article class="card"><div class="number">02 · Algorithms and data structures</div><h3>Weighted property rankings</h3><p>Weighted scoring, full sorting, priority queues and automated ranking tests.</p><a class="button" href="algorithms.html">Read enhancement</a></article><article class="card"><div class="number">03 · Databases</div><h3>Reliable storage and stronger security</h3><p>SQLite relations, constraints, indexing, migration and salted password hashing.</p><a class="button" href="database.html">Read enhancement</a></article></div></section><section id="outcomes"><h2>Course outcome alignment</h2><div class="feature"><table><thead><tr><th>Outcome</th><th>Evidence and reflection</th></tr></thead><tbody><tr><td>1 · Collaboration and decision making</td><td>Software Development Lifecycle coursework and communication experience discussed in the self-assessment; adjustable ranking preferences support different decision priorities. HouseFactor does not implement shared collaboration.</td></tr><tr><td>2 · Professional communication</td><td>Code review, three written narratives, clear interface validation messages and navigable portfolio.</td></tr><tr><td>3 · Algorithmic solutions and trade-offs</td><td>Weighted scores, full-sort versus priority-queue comparison, deterministic tie handling and ranking tests.</td></tr><tr><td>4 · Computing tools and practices</td><td>Android Studio, Java, modular property workflow, SQLite persistence and manual application testing.</td></tr><tr><td>5 · Security mindset</td><td>Parameterized queries, ownership filtering, database validation, salted PBKDF2 password hashes and migration logic.</td></tr></tbody></table></div></section><section id="downloads"><h2>Technical artifacts and documents</h2><div class="feature"><a class="button" href="artifacts/original-event-tracker.zip">Original source</a><a class="button" href="artifacts/housefactor-software-design.zip">Software design source</a><a class="button" href="artifacts/housefactor-final.zip">Final cumulative source</a><a class="button" href="narratives/software-design.docx">Software design narrative</a><a class="button" href="narratives/algorithms.docx">Algorithms narrative</a><a class="button" href="narratives/database.docx">Database narrative</a><a class="button" href="narratives/professional-self-assessment.docx">Self-assessment</a><p class="note">The final cumulative artifact contains the ranking and database enhancements. The separate intermediate algorithms snapshot is not included.</p></div></section></main><footer class="foot"><div class="wrap">Tyler Hosley · Southern New Hampshire University · Computer Science Capstone · 2026</div></footer></body></html>

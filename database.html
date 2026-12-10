@@ -1,0 +1,689 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Databases | Tyler Hosley</title><meta name="description" content="Computer science portfolio featuring the HouseFactor Android application."><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><div class="wrap"><a class="brand" href="index.html">Tyler Hosley · ePortfolio</a><nav aria-label="Main navigation"><a href="index.html#about">Self-assessment</a><a href="index.html#project">HouseFactor</a><a href="index.html#enhancements">Enhancements</a><a href="index.html#review">Code review</a><a href="index.html#outcomes">Outcomes</a></nav></div></header><div class="hero"><div class="wrap"><div class="eyebrow">03 · Databases</div><h1>Reliable storage and stronger security</h1><p>SQLite relations, constraints, indexing, migration and salted password hashing.</p></div></div><main class="wrap"><section><div class="feature prose"><h2>Enhancement narrative</h2><p>I chose to keep working on HouseFactor for the database portion of my ePortfolio. I originally created the app as Event Tracker in my Mobile Architecture and Programming class (CS 360). At that point, the app mainly used SQLite to store accounts and events. I decided to turn it into an app that helps people keep track of homes they are interested in buying. Since I have been going through the home-buying process myself, this was a project I could relate to. I wanted to be able to compare houses without having to go back to different listings and notes.</p><p>In my previous version of HouseFactor, the property ratings were saved using SharedPreferences instead of SQLite. For this milestone, I created separate tables for ratings and ranking preferences. I used the property ID as a primary and foreign key to connect the ratings to the correct house. When a house is deleted, its ratings are also removed. I added database rules to limit ratings to zero through ten and preference weights to zero through 100. This helped me understand why it is important to check the data at the database level and not just rely on what the user enters on the screen.</p><p>I also wanted to improve how the app handles personal information. I used parameterized queries and included the owner ID when retrieving or changing properties. I changed how passwords are stored by using salted PBKDF2 hashes instead of plain text. I added an index on the owner ID and price and used a transaction when checking ownership and saving ratings. Something I had to consider was what would happen to information that someone had already saved. Instead of deleting the old database and starting over, I added upgrade logic to preserve existing records and move older complete ratings into SQLite.</p><p>The outcomes I identified in Module One were Outcomes 3, 4, and 5. I feel that I made progress toward all three. For Outcome 3, I learned more about how organizing and indexing data can affect retrieval. Outcome 4 was a large part of this milestone because I had to connect the new database tables to a working app. I addressed Outcome 5 by improving password storage, validating inputs, and keeping each user&#x27;s properties separate. My original plan included separate tables for showing history and notes, but I kept those details in the property table for now. I used a transaction for saving ratings rather than showings. I still want to compare query performance with and without an index and test what happens when a transaction is interrupted.</p><p>One of the more frustrating parts of this milestone was getting the Android emulator to work. Even though my code built successfully, the emulator froze and the text was difficult to read. Once I got the app running, I added houses, rated them, and changed the ranking preferences. I restarted the app and logged back in to make sure my information was still there. I also tested editing and deleting properties, entering invalid values, and creating a second account to check that my saved houses were not visible to another user. This reminded me that getting code to compile is only one part of testing an application. Before finishing my ePortfolio, I would like to add more automated database tests and see how the app performs with a larger number of properties.</p><a class="button" href="narratives/database.docx">Download Word narrative</a></div></section><section><h2>Source code and technical evidence</h2><p class="note">This cumulative version also includes the earlier design and ranking enhancements.</p><a class="button" href="artifacts/original-event-tracker.zip">Original source</a><a class="button" href="artifacts/housefactor-final.zip">Enhanced source</a><details><summary>View DatabaseHelper.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.util.Base64;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.security.GeneralSecurityException;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import java.util.ArrayList;
+import java.util.List;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+
+    private static final String DATABASE_NAME = &quot;event_tracker.db&quot;;
+    private static final int DATABASE_VERSION = 2;
+
+    // Users table
+    public static final String TABLE_USERS = &quot;users&quot;;
+    public static final String USER_ID = &quot;id&quot;;
+    public static final String USER_USERNAME = &quot;username&quot;;
+    public static final String USER_PASSWORD = &quot;password&quot;;
+
+    // Events table
+    public static final String TABLE_EVENTS = &quot;events&quot;;
+    public static final String EVENT_ID = &quot;id&quot;;
+    public static final String EVENT_NAME = &quot;name&quot;;
+    public static final String EVENT_DATE = &quot;date&quot;;
+    public static final String EVENT_TIME = &quot;time&quot;;
+    public static final String EVENT_LOCATION = &quot;location&quot;;
+    public static final String EVENT_NOTES = &quot;notes&quot;;
+    public static final String EVENT_SMS_ENABLED = &quot;sms_enabled&quot;;
+    public static final String EVENT_PHONE_NUMBER = &quot;phone_number&quot;;
+
+    public DatabaseHelper(Context context) {
+        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+
+        // Table used to store usernames and passwords.
+        String createUsersTable =
+                &quot;CREATE TABLE &quot; + TABLE_USERS + &quot; (&quot; +
+                        USER_ID + &quot; INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                        USER_USERNAME + &quot; TEXT UNIQUE NOT NULL, &quot; +
+                        USER_PASSWORD + &quot; TEXT NOT NULL&quot; +
+                        &quot;)&quot;;
+
+        // Table used to store event information.
+        String createEventsTable =
+                &quot;CREATE TABLE &quot; + TABLE_EVENTS + &quot; (&quot; +
+                        EVENT_ID + &quot; INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                        EVENT_NAME + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_DATE + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_TIME + &quot; TEXT NOT NULL, &quot; +
+                        EVENT_LOCATION + &quot; TEXT, &quot; +
+                        EVENT_NOTES + &quot; TEXT, &quot; +
+                        EVENT_SMS_ENABLED + &quot; INTEGER DEFAULT 0, &quot; +
+                        EVENT_PHONE_NUMBER + &quot; TEXT&quot; +
+                        &quot;)&quot;;
+
+        db.execSQL(createUsersTable);
+        db.execSQL(createEventsTable);
+    }
+
+    @Override
+    public void onUpgrade(
+            SQLiteDatabase db,
+            int oldVersion,
+            int newVersion
+    ) {
+
+        if (oldVersion &lt; 2) {
+            // Preserve user IDs and events while converting legacy passwords.
+            List&lt;Long&gt; ids = new ArrayList&lt;&gt;();
+            List&lt;String&gt; passwords = new ArrayList&lt;&gt;();
+
+            try (Cursor c = db.query(
+                    TABLE_USERS,
+                    new String[]{USER_ID, USER_PASSWORD},
+                    null, null, null, null, null)) {
+
+                while (c.moveToNext()) {
+                    ids.add(c.getLong(0));
+                    passwords.add(c.getString(1));
+                }
+            }
+
+            for (int i = 0; i &lt; ids.size(); i++) {
+                ContentValues values = new ContentValues();
+                values.put(USER_PASSWORD, hashPassword(passwords.get(i)));
+
+                db.update(
+                        TABLE_USERS,
+                        values,
+                        USER_ID + &quot;=?&quot;,
+                        new String[]{Long.toString(ids.get(i))}
+                );
+            }
+        }
+    }
+
+    private static final int HASH_ITERATIONS = 600000;
+
+    private static byte[] derivePassword(String password, byte[] salt) {
+
+        PBEKeySpec spec = new PBEKeySpec(
+                password.toCharArray(),
+                salt,
+                HASH_ITERATIONS,
+                256
+        );
+
+        try {
+            return SecretKeyFactory
+                    .getInstance(&quot;PBKDF2WithHmacSHA256&quot;)
+                    .generateSecret(spec)
+                    .getEncoded();
+
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException(
+                    &quot;Password hashing unavailable&quot;, ex);
+
+        } finally {
+            spec.clearPassword();
+        }
+    }
+
+    private static String hashPassword(String password) {
+
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+
+        return &quot;pbkdf2-sha256$600000$&quot;
+                + Base64.encodeToString(salt, Base64.NO_WRAP)
+                + &quot;$&quot;
+                + Base64.encodeToString(
+                derivePassword(password, salt),
+                Base64.NO_WRAP);
+    }
+
+    private static boolean verifyPassword(
+            String password,
+            String stored
+    ) {
+
+        try {
+            String[] parts = stored.split(&quot;\\$&quot;, -1);
+
+            if (parts.length != 4
+                    || !parts[0].equals(&quot;pbkdf2-sha256&quot;)
+                    || !parts[1].equals(&quot;600000&quot;)) {
+                return false;
+            }
+
+            byte[] salt = Base64.decode(
+                    parts[2], Base64.NO_WRAP);
+
+            byte[] expected = Base64.decode(
+                    parts[3], Base64.NO_WRAP);
+
+            return MessageDigest.isEqual(
+                    expected,
+                    derivePassword(password, salt));
+
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    // --------------------------------------------------
+    // USER FUNCTIONS
+    // --------------------------------------------------
+
+    /**
+     * Creates a new user account.
+     */
+    public boolean addUser(String username, String password) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put(USER_USERNAME, username);
+        values.put(USER_PASSWORD, hashPassword(password));
+
+        long result = db.insert(
+                TABLE_USERS,
+                null,
+                values
+        );
+
+        return result != -1;
+    }
+
+    /**
+     * Checks whether the supplied username and password
+     * match an account stored in the database.
+     */
+    public boolean checkUser(String username, String password) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{USER_PASSWORD},
+                USER_USERNAME + &quot;=?&quot;,
+                new String[]{username},
+                null,
+                null,
+                null)) {
+
+            return cursor.moveToFirst()
+                    &amp;&amp; verifyPassword(
+                    password,
+                    cursor.getString(0));
+        }
+    }
+
+    /**
+     * Checks whether a username has already been registered.
+     */
+    public boolean usernameExists(String username) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{USER_ID},
+                USER_USERNAME + &quot;=?&quot;,
+                new String[]{username},
+                null,
+                null,
+                null
+        );
+
+        boolean exists = cursor.getCount() &gt; 0;
+
+        cursor.close();
+
+        return exists;
+    }
+
+    /**
+     * Looks up the signed-in user&#x27;s ID for owner-scoped
+     * property records.
+     */
+    public long getUserId(String username) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{USER_ID},
+                USER_USERNAME + &quot;=?&quot;,
+                new String[]{username},
+                null,
+                null,
+                null)) {
+
+            return cursor.moveToFirst()
+                    ? cursor.getLong(0)
+                    : -1;
+        }
+    }
+
+    // --------------------------------------------------
+    // EVENT FUNCTIONS
+    // --------------------------------------------------
+
+    /**
+     * Adds a new event to the SQLite database.
+     */
+    public boolean addEvent(
+            String name,
+            String date,
+            String time,
+            String location,
+            String notes,
+            boolean smsEnabled,
+            String phoneNumber
+    ) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put(EVENT_NAME, name);
+        values.put(EVENT_DATE, date);
+        values.put(EVENT_TIME, time);
+        values.put(EVENT_LOCATION, location);
+        values.put(EVENT_NOTES, notes);
+
+        if (smsEnabled) {
+            values.put(EVENT_SMS_ENABLED, 1);
+        } else {
+            values.put(EVENT_SMS_ENABLED, 0);
+        }
+
+        values.put(EVENT_PHONE_NUMBER, phoneNumber);
+
+        long result = db.insert(
+                TABLE_EVENTS,
+                null,
+                values
+        );
+
+        return result != -1;
+    }
+
+    /**
+     * Returns every event currently stored in the database.
+     */
+    public Cursor getAllEvents() {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.query(
+                TABLE_EVENTS,
+                null,
+                null,
+                null,
+                null,
+                null,
+                EVENT_DATE + &quot; ASC&quot;
+        );
+    }
+
+    /**
+     * Returns a single event using its database ID.
+     */
+    public Cursor getEventById(long eventId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.query(
+                TABLE_EVENTS,
+                null,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)},
+                null,
+                null,
+                null
+        );
+    }
+
+    /**
+     * Updates an existing event.
+     */
+    public boolean updateEvent(
+            long eventId,
+            String name,
+            String date,
+            String time,
+            String location,
+            String notes,
+            boolean smsEnabled,
+            String phoneNumber
+    ) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put(EVENT_NAME, name);
+        values.put(EVENT_DATE, date);
+        values.put(EVENT_TIME, time);
+        values.put(EVENT_LOCATION, location);
+        values.put(EVENT_NOTES, notes);
+
+        if (smsEnabled) {
+            values.put(EVENT_SMS_ENABLED, 1);
+        } else {
+            values.put(EVENT_SMS_ENABLED, 0);
+        }
+
+        values.put(EVENT_PHONE_NUMBER, phoneNumber);
+
+        int rowsUpdated = db.update(
+                TABLE_EVENTS,
+                values,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)}
+        );
+
+        return rowsUpdated &gt; 0;
+    }
+
+    /**
+     * Deletes an event from the database.
+     */
+    public boolean deleteEvent(long eventId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        int rowsDeleted = db.delete(
+                TABLE_EVENTS,
+                EVENT_ID + &quot;=?&quot;,
+                new String[]{String.valueOf(eventId)}
+        );
+
+        return rowsDeleted &gt; 0;
+    }
+}</code></pre></details><details><summary>View PropertyRepository.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Owns HouseFactor persistence; UI classes do not write SQL. */
+public final class PropertyRepository extends SQLiteOpenHelper {
+
+    private static final String DB_NAME = &quot;housefactor.db&quot;;
+    private static final int DB_VERSION = 2;
+
+    public PropertyRepository(Context context) {
+        super(context, DB_NAME, null, DB_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+
+        db.execSQL(&quot;CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, &quot; +
+                &quot;owner_id INTEGER NOT NULL, address TEXT NOT NULL, price INTEGER NOT NULL CHECK(price &gt; 0), &quot; +
+                &quot;showing_date TEXT NOT NULL DEFAULT &#x27;&#x27;, showing_time TEXT NOT NULL DEFAULT &#x27;&#x27;, &quot; +
+                &quot;notes TEXT NOT NULL DEFAULT &#x27;&#x27;)&quot;);
+
+        db.execSQL(&quot;CREATE INDEX idx_properties_owner ON properties(owner_id)&quot;);
+
+        createComparisonTables(db);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+
+        if (oldVersion &lt; 2) {
+            createComparisonTables(db);
+        }
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+
+        super.onConfigure(db);
+        db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    private void createComparisonTables(SQLiteDatabase db) {
+
+        db.execSQL(&quot;CREATE TABLE ratings (property_id INTEGER PRIMARY KEY REFERENCES properties(id) ON DELETE CASCADE, &quot; +
+                &quot;price REAL NOT NULL CHECK(price BETWEEN 0 AND 10), &quot; +
+                &quot;location REAL NOT NULL CHECK(location BETWEEN 0 AND 10), &quot; +
+                &quot;condition REAL NOT NULL CHECK(condition BETWEEN 0 AND 10), &quot; +
+                &quot;schools REAL NOT NULL CHECK(schools BETWEEN 0 AND 10))&quot;);
+
+        db.execSQL(&quot;CREATE TABLE preference_profiles (owner_id INTEGER PRIMARY KEY CHECK(owner_id &gt; 0), &quot; +
+                &quot;price INTEGER NOT NULL CHECK(price BETWEEN 0 AND 100), &quot; +
+                &quot;location INTEGER NOT NULL CHECK(location BETWEEN 0 AND 100), &quot; +
+                &quot;condition INTEGER NOT NULL CHECK(condition BETWEEN 0 AND 100), &quot; +
+                &quot;schools INTEGER NOT NULL CHECK(schools BETWEEN 0 AND 100), &quot; +
+                &quot;CHECK(price + location + condition + schools &gt; 0))&quot;);
+
+        db.execSQL(&quot;CREATE INDEX idx_properties_owner_price ON properties(owner_id, price)&quot;);
+    }
+
+    public void saveRatings(
+            long propertyId,
+            long ownerId,
+            double price,
+            double location,
+            double condition,
+            double schools
+    ) {
+
+        for (double rating : new double[]{
+                price, location, condition, schools}) {
+
+            if (!Double.isFinite(rating)
+                    || rating &lt; 0 || rating &gt; 10) {
+
+                throw new IllegalArgumentException(
+                        &quot;Ratings must be between 0 and 10.&quot;);
+            }
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.beginTransaction();
+
+        try {
+
+            if (find(propertyId, ownerId) == null) {
+                throw new IllegalArgumentException(
+                        &quot;Property not found for this user.&quot;);
+            }
+
+            ContentValues values = new ContentValues();
+
+            values.put(&quot;property_id&quot;, propertyId);
+            values.put(&quot;price&quot;, price);
+            values.put(&quot;location&quot;, location);
+            values.put(&quot;condition&quot;, condition);
+            values.put(&quot;schools&quot;, schools);
+
+            if (db.insertWithOnConflict(
+                    &quot;ratings&quot;,
+                    null,
+                    values,
+                    SQLiteDatabase.CONFLICT_REPLACE) == -1) {
+
+                throw new IllegalStateException(
+                        &quot;Could not save ratings.&quot;);
+            }
+
+            db.setTransactionSuccessful();
+
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public RankingEngine.HouseRatings getRatings(Property property) {
+
+        try (Cursor c = getReadableDatabase().rawQuery(
+                &quot;SELECT r.price, r.location, r.condition, r.schools FROM ratings r &quot; +
+                        &quot;JOIN properties p ON p.id=r.property_id WHERE p.id=? AND p.owner_id=?&quot;,
+                new String[]{
+                        Long.toString(property.id),
+                        Long.toString(property.ownerId)
+                })) {
+
+            return c.moveToFirst()
+                    ? new RankingEngine.HouseRatings(
+                    property,
+                    c.getDouble(0),
+                    c.getDouble(1),
+                    c.getDouble(2),
+                    c.getDouble(3))
+                    : null;
+        }
+    }
+
+    public PreferenceProfile loadPreferences(long ownerId) {
+
+        try (Cursor c = getReadableDatabase().query(
+                &quot;preference_profiles&quot;,
+                null,
+                &quot;owner_id=?&quot;,
+                new String[]{Long.toString(ownerId)},
+                null,
+                null,
+                null)) {
+
+            return c.moveToFirst()
+                    ? new PreferenceProfile(
+                    c.getInt(1),
+                    c.getInt(2),
+                    c.getInt(3),
+                    c.getInt(4))
+                    : new PreferenceProfile(5, 4, 3, 1);
+        }
+    }
+
+    public void savePreferences(
+            long ownerId,
+            PreferenceProfile profile
+    ) {
+
+        ContentValues values = new ContentValues();
+
+        values.put(&quot;owner_id&quot;, ownerId);
+        values.put(&quot;price&quot;, profile.priceWeight);
+        values.put(&quot;location&quot;, profile.locationWeight);
+        values.put(&quot;condition&quot;, profile.conditionWeight);
+        values.put(&quot;schools&quot;, profile.schoolsWeight);
+
+        if (getWritableDatabase().insertWithOnConflict(
+                &quot;preference_profiles&quot;,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_REPLACE) == -1) {
+
+            throw new IllegalStateException(
+                    &quot;Could not save preferences.&quot;);
+        }
+    }
+
+    public long save(Property p) {
+
+        ContentValues values = new ContentValues();
+
+        values.put(&quot;owner_id&quot;, p.ownerId);
+        values.put(&quot;address&quot;, p.address);
+        values.put(&quot;price&quot;, p.price);
+        values.put(&quot;showing_date&quot;, p.showingDate);
+        values.put(&quot;showing_time&quot;, p.showingTime);
+        values.put(&quot;notes&quot;, p.notes);
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        if (p.id == -1) {
+            return db.insertOrThrow(
+                    &quot;properties&quot;,
+                    null,
+                    values);
+        }
+
+        int changed = db.update(
+                &quot;properties&quot;,
+                values,
+                &quot;id=? AND owner_id=?&quot;,
+                new String[]{
+                        Long.toString(p.id),
+                        Long.toString(p.ownerId)
+                });
+
+        return changed == 1 ? p.id : -1;
+    }
+
+    public Property find(long id, long ownerId) {
+
+        try (Cursor c = getReadableDatabase().query(
+                &quot;properties&quot;,
+                null,
+                &quot;id=? AND owner_id=?&quot;,
+                new String[]{
+                        Long.toString(id),
+                        Long.toString(ownerId)
+                },
+                null,
+                null,
+                null)) {
+
+            return c.moveToFirst() ? read(c) : null;
+        }
+    }
+
+    public List&lt;Property&gt; list(long ownerId) {
+
+        List&lt;Property&gt; result = new ArrayList&lt;&gt;();
+
+        try (Cursor c = getReadableDatabase().query(
+                &quot;properties&quot;,
+                null,
+                &quot;owner_id=?&quot;,
+                new String[]{Long.toString(ownerId)},
+                null,
+                null,
+                &quot;id DESC&quot;)) {
+
+            while (c.moveToNext()) {
+                result.add(read(c));
+            }
+        }
+
+        return result;
+    }
+
+    public boolean delete(long id, long ownerId) {
+
+        return getWritableDatabase().delete(
+                &quot;properties&quot;,
+                &quot;id=? AND owner_id=?&quot;,
+                new String[]{
+                        Long.toString(id),
+                        Long.toString(ownerId)
+                }) == 1;
+    }
+
+    private static Property read(Cursor c) {
+
+        return new Property(
+                c.getLong(c.getColumnIndexOrThrow(&quot;id&quot;)),
+                c.getLong(c.getColumnIndexOrThrow(&quot;owner_id&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;address&quot;)),
+                c.getInt(c.getColumnIndexOrThrow(&quot;price&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;showing_date&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;showing_time&quot;)),
+                c.getString(c.getColumnIndexOrThrow(&quot;notes&quot;)));
+    }
+}</code></pre></details></section><section><a class="button" href="index.html#enhancements">Back to enhancements</a></section></main><footer class="foot"><div class="wrap">Tyler Hosley · Southern New Hampshire University · Computer Science Capstone · 2026</div></footer></body></html>

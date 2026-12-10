@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Algorithms and data structures | Tyler Hosley</title><meta name="description" content="Computer science portfolio featuring the HouseFactor Android application."><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><div class="wrap"><a class="brand" href="index.html">Tyler Hosley · ePortfolio</a><nav aria-label="Main navigation"><a href="index.html#about">Self-assessment</a><a href="index.html#project">HouseFactor</a><a href="index.html#enhancements">Enhancements</a><a href="index.html#review">Code review</a><a href="index.html#outcomes">Outcomes</a></nav></div></header><div class="hero"><div class="wrap"><div class="eyebrow">02 · Algorithms and data structures</div><h1>Weighted property rankings</h1><p>Weighted scoring, full sorting, priority queues and automated ranking tests.</p></div></div><main class="wrap"><section><div class="feature prose"><h2>Enhancement narrative</h2><p>For this milestone, I used my CS 360 Event Tracker project as the starting point for HouseFactor. The original project was an Android app that let users keep track of events. I have been building on that idea for my capstone by changing the focus to organizing and comparing homes. I worked on the algorithms portion in November 2026. Instead of only saving houses and viewing them in a list, this enhancement gives the app a way to rank them based on what someone is looking for.</p><p>I picked this project because I wanted to show how an app I had already made could be improved to do something more useful. Comparing houses seemed like a good fit because there usually is not one option that is best for everyone. For example, someone might care more about price, while someone else might focus on location or condition. I added ratings for price, location, condition, and schools, along with weights that determine how much each category counts toward the final score. The current app uses a set of weights that can be adjusted in the code. Users enter all four ratings before a house can be ranked, and houses without saved ratings stay out of the ranked list.</p><p>The part that best shows my algorithms and data structures skills is the ranking process. I wrote one method that sorts the full list of rated houses by score and another that uses a priority queue to find only the top choices. Both use the same scoring rules, and property IDs provide a consistent way to break ties. Sorting the entire list takes O(n log n) time, while keeping the top k houses in a priority queue takes O(n log k), plus the time needed to sort those selected results. The app currently uses the full-sort method to display rankings. I included the priority-queue method to compare the approaches and test that it returns the same top choices. For a small list of saved homes, sorting everything is probably the simpler option.</p><p>I believe this enhancement meets the part of course outcome three that I planned to address. It gave me a chance to create a ranking algorithm, compare two approaches, and test the results instead of just assuming the code worked. It also supports outcome four because I kept the ranking logic in its own class and connected it to the existing HouseFactor property list. The preference model could eventually let different buyers choose their own weights, although the current screen uses one set of weights. That would be a way to build further toward outcome one. I am keeping my overall outcome plan the same, with the other enhancements covering software design, databases, and security.</p><p>One challenge was deciding how to handle houses that had not been rated yet. I did not want the app to treat missing information as a score of zero because that could make an unrated home look worse than it really is. For this version, I required users to enter all four ratings before a house can appear in the ranked list. I also had to think about what should happen when two houses have the same score. Using the property ID as a tiebreaker gives both ranking methods a consistent order. These decisions made me think more carefully about the results a user would actually see, not just the formula.</p><p>This milestone helped me understand that an algorithm is not finished just because it produces an answer. I needed to think about whether the results were useful, how to check inputs, and whether a more complicated data structure was worth using. I wrote three automated tests to check that the weights affect the ranking, that the priority queue agrees with the full sort for the top choices, and that negative weights are rejected. All three passed, and I also ran the Android app to see the ranking scores appear on the property list. I still want to expand the tests for more edge cases, but this enhancement gave me a better understanding of how algorithm choices connect to the way someone actually uses an application.</p><a class="button" href="narratives/algorithms.docx">Download Word narrative</a></div></section><section><h2>Source code and technical evidence</h2><p class="note">The standalone algorithms-stage ZIP was not available. The cumulative final source includes the ranking implementation and later database changes.</p><a class="button" href="artifacts/original-event-tracker.zip">Original source</a><a class="button" href="artifacts/housefactor-final.zip">Enhanced source</a><details><summary>View RankingEngine.java</summary><pre><code>
+package com.tylerhosley.eventtracker;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public final class RankingEngine {
+
+    // Each house gets ratings from 0 to 10 for these categories.
+    public static final class HouseRatings {
+        public final Property property;
+        public final double price;
+        public final double location;
+        public final double condition;
+        public final double schools;
+
+        public HouseRatings(Property property, double price,
+                            double location, double condition,
+                            double schools) {
+            if (property == null) {
+                throw new IllegalArgumentException(&quot;Property is required.&quot;);
+            }
+
+            validateRating(price);
+            validateRating(location);
+            validateRating(condition);
+            validateRating(schools);
+
+            this.property = property;
+            this.price = price;
+            this.location = location;
+            this.condition = condition;
+            this.schools = schools;
+        }
+
+        private static void validateRating(double rating) {
+            if (!Double.isFinite(rating) || rating &lt; 0 || rating &gt; 10) {
+                throw new IllegalArgumentException(
+                        &quot;Ratings must be between 0 and 10.&quot;);
+            }
+        }
+    }
+
+    public static final class RankedHouse {
+        public final Property property;
+        public final double score;
+
+        public RankedHouse(Property property, double score) {
+            this.property = property;
+            this.score = score;
+        }
+    }
+
+    // Higher scores come first. Property IDs break ties consistently.
+    private static final Comparator&lt;RankedHouse&gt; BEST_FIRST =
+            Comparator.comparingDouble(
+                    (RankedHouse house) -&gt; house.score
+            ).reversed().thenComparingLong(house -&gt; house.property.id);
+
+    // This comparator puts the weakest result at the top of the heap.
+    private static final Comparator&lt;RankedHouse&gt; WORST_FIRST =
+            BEST_FIRST.reversed();
+
+    public static double calculateScore(HouseRatings ratings,
+                                        PreferenceProfile preferences) {
+        if (ratings == null || preferences == null) {
+            throw new IllegalArgumentException(
+                    &quot;Ratings and preferences are required.&quot;);
+        }
+
+        double total =
+                ratings.price * preferences.priceWeight
+                        + ratings.location * preferences.locationWeight
+                        + ratings.condition * preferences.conditionWeight
+                        + ratings.schools * preferences.schoolsWeight;
+
+        double totalWeight =
+                (double) preferences.priceWeight
+                        + preferences.locationWeight
+                        + preferences.conditionWeight
+                        + preferences.schoolsWeight;
+
+        return total / totalWeight;
+    }
+
+    // Sorts all houses by their calculated score.
+    public static List&lt;RankedHouse&gt; rankAll(
+            List&lt;HouseRatings&gt; houses,
+            PreferenceProfile preferences) {
+
+        List&lt;RankedHouse&gt; results = new ArrayList&lt;&gt;();
+
+        for (HouseRatings house : houses) {
+            results.add(new RankedHouse(
+                    house.property,
+                    calculateScore(house, preferences)
+            ));
+        }
+
+        results.sort(BEST_FIRST);
+        return results;
+    }
+
+    // A priority queue keeps only the best k houses.
+    public static List&lt;RankedHouse&gt; topK(
+            List&lt;HouseRatings&gt; houses,
+            PreferenceProfile preferences,
+            int k) {
+
+        if (k &lt; 0) {
+            throw new IllegalArgumentException(
+                    &quot;The number of houses cannot be negative.&quot;);
+        }
+
+        if (k == 0) {
+            return new ArrayList&lt;&gt;();
+        }
+
+        PriorityQueue&lt;RankedHouse&gt; heap =
+                new PriorityQueue&lt;&gt;(WORST_FIRST);
+
+        for (HouseRatings house : houses) {
+            RankedHouse result = new RankedHouse(
+                    house.property,
+                    calculateScore(house, preferences)
+            );
+
+            heap.offer(result);
+
+            if (heap.size() &gt; k) {
+                heap.poll();
+            }
+        }
+
+        List&lt;RankedHouse&gt; results = new ArrayList&lt;&gt;(heap);
+        results.sort(BEST_FIRST);
+
+        return results;
+    }
+}
+</code></pre></details><details><summary>View PreferenceProfile.java</summary><pre><code>package com.tylerhosley.eventtracker;
+
+/**
+ * Stores how important each category is when comparing houses.
+ * A higher weight means that category matters more to the buyer.
+ */
+public final class PreferenceProfile {
+
+    public final int priceWeight;
+    public final int locationWeight;
+    public final int conditionWeight;
+    public final int schoolsWeight;
+
+    public PreferenceProfile(
+            int priceWeight,
+            int locationWeight,
+            int conditionWeight,
+            int schoolsWeight
+    ) {
+
+        if (priceWeight &lt; 0 || locationWeight &lt; 0 ||
+                conditionWeight &lt; 0 || schoolsWeight &lt; 0 ||
+                priceWeight &gt; 100 || locationWeight &gt; 100 ||
+                conditionWeight &gt; 100 || schoolsWeight &gt; 100) {
+
+            throw new IllegalArgumentException(
+                    &quot;Weights must be between 0 and 100.&quot;);
+        }
+
+        if (priceWeight == 0 &amp;&amp; locationWeight == 0 &amp;&amp;
+                conditionWeight == 0 &amp;&amp; schoolsWeight == 0) {
+
+            throw new IllegalArgumentException(
+                    &quot;At least one weight must be greater than zero.&quot;);
+        }
+
+        this.priceWeight = priceWeight;
+        this.locationWeight = locationWeight;
+        this.conditionWeight = conditionWeight;
+        this.schoolsWeight = schoolsWeight;
+    }
+}</code></pre></details><details><summary>View RankingEngineTest.java</summary><pre><code>
+package com.tylerhosley.eventtracker;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+
+import org.junit.Test;
+import java.util.Arrays;
+import java.util.List;
+
+public class RankingEngineTest {
+
+    private Property makeProperty(long id, String address) {
+        return new Property(id, 1, address, 500000,
+                &quot;&quot;, &quot;&quot;, &quot;&quot;);
+    }
+
+    @Test
+    public void rankingUsesBuyerPreferences() {
+        PreferenceProfile preferences =
+                new PreferenceProfile(5, 3, 2, 1);
+
+        RankingEngine.HouseRatings first =
+                new RankingEngine.HouseRatings(
+                        makeProperty(1, &quot;House A&quot;),
+                        9, 7, 8, 6);
+
+        RankingEngine.HouseRatings second =
+                new RankingEngine.HouseRatings(
+                        makeProperty(2, &quot;House B&quot;),
+                        6, 9, 7, 8);
+
+        List&lt;RankingEngine.RankedHouse&gt; results =
+                RankingEngine.rankAll(
+                        Arrays.asList(first, second),
+                        preferences);
+
+        assertEquals(1L, results.get(0).property.id);
+    }
+
+    @Test
+    public void priorityQueueMatchesFullSort() {
+        PreferenceProfile preferences =
+                new PreferenceProfile(4, 3, 2, 1);
+
+        List&lt;RankingEngine.HouseRatings&gt; houses =
+                Arrays.asList(
+                        new RankingEngine.HouseRatings(
+                                makeProperty(1, &quot;House A&quot;),
+                                8, 7, 6, 9),
+                        new RankingEngine.HouseRatings(
+                                makeProperty(2, &quot;House B&quot;),
+                                5, 9, 8, 7),
+                        new RankingEngine.HouseRatings(
+                                makeProperty(3, &quot;House C&quot;),
+                                9, 8, 9, 8)
+                );
+
+        List&lt;RankingEngine.RankedHouse&gt; sorted =
+                RankingEngine.rankAll(houses, preferences);
+
+        List&lt;RankingEngine.RankedHouse&gt; topTwo =
+                RankingEngine.topK(houses, preferences, 2);
+
+        assertEquals(2, topTwo.size());
+        assertEquals(sorted.get(0).property.id,
+                topTwo.get(0).property.id);
+        assertEquals(sorted.get(1).property.id,
+                topTwo.get(1).property.id);
+    }
+
+    @Test
+    public void negativeWeightsAreRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -&gt; new PreferenceProfile(-1, 2, 3, 4));
+    }
+}
+</code></pre></details></section><section><a class="button" href="index.html#enhancements">Back to enhancements</a></section></main><footer class="foot"><div class="wrap">Tyler Hosley · Southern New Hampshire University · Computer Science Capstone · 2026</div></footer></body></html>
